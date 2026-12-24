@@ -6,7 +6,7 @@ const messageSchema = new mongoose.Schema({
         ref : 'User',
         required : true 
     },
-    recieverId:{
+    receiverId:{
         type:String,
         ref : 'User',
         required : true 
