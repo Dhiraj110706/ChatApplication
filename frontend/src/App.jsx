@@ -10,12 +10,14 @@ function App() {
 
   const {isSignedIn ,isLoaded} = useAuth();
 
+  if (!isLoaded ) return <PageLoader />;
+
   return (
     <ThemeProvider>
       <WallpaperProvider>
         <Routes>
           <Route path='/' element={isSignedIn ?<ChatePage /> : <Navigate to={"/auth"} replace />} />
-          <Route path='/auth' element={!isSignedIn ? <AuthPage /> : <Navigate to={"/chat"} />} />
+          <Route path='/auth' element={!isSignedIn ? <AuthPage /> : <Navigate to={"/"} />} />
 
         </Routes>
       </WallpaperProvider> 
