@@ -16,11 +16,14 @@ export function ChatComposer() {
   const { playRandomKeyStrokeSound } = useKeyboardSound();
   const mediaInputRef = useRef(null);
 
+  const canSend = Boolean(activeConversationId && composerText.trim() && !isSendingMedia);
+
   const playSoundIfEnabled = () => {
     if (isSoundEnabled) playRandomKeyStrokeSound();
   };
 
   const handleSend = async () => {
+    if (!canSend) return;
     const didSendMessage = await sendTextMessage(activeConversationId);
     if (didSendMessage) playSoundIfEnabled();
   };
@@ -33,7 +36,7 @@ export function ChatComposer() {
   const handleMediaPick = async (event) => {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
+    if (!file || !activeConversationId) return;
 
     const didSendMessage = await sendMediaMessage({
       conversationId: activeConversationId,
@@ -61,7 +64,7 @@ export function ChatComposer() {
           type="file"
           accept="image/*,video/*"
           className="sr-only"
-          disabled={isSendingMedia}
+          disabled={isSendingMedia || !activeConversationId}
           tabIndex={-1}
           aria-hidden
           onChange={handleMediaPick}
@@ -69,11 +72,12 @@ export function ChatComposer() {
         <Button
           variant="ghost"
           isIconOnly
-          isDisabled={isSendingMedia}
+          isDisabled={isSendingMedia || !activeConversationId}
+          aria-label="Attach image or video"
           className="size-9 shrink-0 touch-manipulation self-end text-accent"
           onPress={() => mediaInputRef.current?.click()}
         >
-          <ImageIcon className="size-5 sm:size-6" strokeWidth={2} />
+          <ImageIcon className="size-5 sm:size-6" strokeWidth={2} aria-hidden />
         </Button>
         <TextArea
           fullWidth
@@ -91,8 +95,14 @@ export function ChatComposer() {
           className="flex-1 rounded-full"
         />
 
-        <Button variant="primary" isIconOnly isDisabled={!composerText.trim()} onPress={handleSend}>
-          <SendHorizontalIcon className="size-5" />
+        <Button
+          variant="primary"
+          isIconOnly
+          isDisabled={!canSend}
+          aria-label="Send message"
+          onPress={handleSend}
+        >
+          <SendHorizontalIcon className="size-5" aria-hidden />
         </Button>
       </div>
     </footer>

@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import Message from "../models/message.model.js";
 import { hasImageKitConfig, uploadChatMedia } from "../lib/imagekit.js";
@@ -18,26 +19,40 @@ export async function getUsersForSidebar(req, res) {
 
 export async function getConversationsForSidebar(req, res) {
   try {
-    const loggedInUserId = req.user._id;
+    const loggedInUserId = String(req.user._id);
 
     const conversations = await Message.aggregate([
-      // 1. Keep only the messages I sent or received.
-      { $match: { $or: [{ senderId: loggedInUserId }, { receiverId: loggedInUserId }] } },
-      // 2. Collapse them into one row per chat partner, noting our latest message time.
+      // 1. Match strings against strings.
+      {
+        $match: {
+          $or: [{ senderId: loggedInUserId }, { receiverId: loggedInUserId }],
+        },
+      },
+      // 2. Group by the partner's string ID.
       {
         $group: {
-          // The partner is the other person on the message (not me).
-          _id: { $cond: [{ $eq: ["$senderId", loggedInUserId] }, "$receiverId", "$senderId"] },
+          _id: {
+            $cond: [{ $eq: ["$senderId", loggedInUserId] }, "$receiverId", "$senderId"],
+          },
           lastMessageAt: { $max: "$createdAt" },
         },
       },
-      // 3. Put the most recent conversation at the top.
+      // 3. Most recent conversation first.
       { $sort: { lastMessageAt: -1 } },
-      // 4. Look up each partner's user profile (comes back as an array).
-      { $lookup: { from: "users", localField: "_id", foreignField: "_id", as: "user" } },
-      // 5. Pull that profile out of the array and make it the document.
+      // 4. Convert partner ID string -> ObjectId so $lookup matches users._id.
+      { $addFields: { partnerObjectId: { $toObjectId: "$_id" } } },
+      {
+        $lookup: {
+          from: "users",
+          localField: "partnerObjectId",
+          foreignField: "_id",
+          as: "user",
+        },
+      },
+      // 5. Skip any missing/deleted users, then unwrap.
+      { $match: { user: { $ne: [] } } },
       { $replaceRoot: { newRoot: { $first: "$user" } } },
-      // 6. Hide the private clerkId field from the result.
+      // 6. Hide private field.
       { $project: { clerkId: 0 } },
     ]);
 

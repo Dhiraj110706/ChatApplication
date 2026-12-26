@@ -29,7 +29,9 @@ export const useChatStore = create(
           set((state) => ({
             users: res.data,
             selectedUser:
-              state.selectedUser && res.data.some((user) => user._id === state.selectedUser._id)
+              state.selectedUser &&
+              (res.data.some((user) => user._id === state.selectedUser._id) ||
+                state.conversations.some((user) => user._id === state.selectedUser._id))
                 ? state.selectedUser
                 : null,
           }));
@@ -57,6 +59,8 @@ export const useChatStore = create(
         set({ isMessagesLoading: true });
         try {
           const res = await axiosInstance.get(`/messages/${userId}`);
+          // Avoid overwriting if the user switched conversations mid-request
+          if (get().activeConversationId !== userId) return;
           set({ messages: res.data });
         } catch (error) {
           toast.error(error.response?.data?.message || "Failed to load messages");
@@ -65,13 +69,19 @@ export const useChatStore = create(
         }
       },
 
-      sendMessage: async (messageData) => {
-        const { selectedUser, messages } = get();
-        if (!selectedUser) return false;
+      sendMessage: async (messageData, { recipientId, clearComposer = true } = {}) => {
+        const targetId = recipientId || get().selectedUser?._id;
+        if (!targetId) return false;
 
         try {
-          const res = await axiosInstance.post(`/messages/send/${selectedUser._id}`, messageData);
-          set({ messages: [...messages, res.data], composerText: "" });
+          const res = await axiosInstance.post(`/messages/send/${targetId}`, messageData);
+          set((state) => ({
+            messages:
+              state.activeConversationId === targetId
+                ? [...state.messages, res.data]
+                : state.messages,
+            composerText: clearComposer ? "" : state.composerText,
+          }));
           get().getConversations();
           return true;
         } catch (error) {
@@ -88,10 +98,11 @@ export const useChatStore = create(
 
         socket.off("newMessage");
         socket.on("newMessage", (newMessage) => {
-          // if im not the receiver don't do anything just return
           if (String(newMessage.senderId) !== String(userId)) return;
 
-          set({ messages: [...get().messages, newMessage] });
+          set((state) => ({
+            messages: [...state.messages, newMessage],
+          }));
 
           get().getConversations();
         });
@@ -111,7 +122,10 @@ export const useChatStore = create(
             state.users.find((user) => user._id === activeConversationId) ||
             state.conversations.find((user) => user._id === activeConversationId) ||
             null,
-          messages: activeConversationId ? state.messages : [],
+          messages:
+            activeConversationId && activeConversationId === state.activeConversationId
+              ? state.messages
+              : [],
         }));
       },
 
@@ -124,7 +138,10 @@ export const useChatStore = create(
         const messageText = get().composerText.trim();
         if (!conversationId || !messageText) return false;
 
-        return get().sendMessage({ text: messageText });
+        return get().sendMessage(
+          { text: messageText },
+          { recipientId: conversationId, clearComposer: true },
+        );
       },
 
       sendMediaMessage: async ({ conversationId, file }) => {
@@ -135,7 +152,10 @@ export const useChatStore = create(
 
         set({ isSendingMedia: true });
         try {
-          return await get().sendMessage(formData);
+          return await get().sendMessage(formData, {
+            recipientId: conversationId,
+            clearComposer: false,
+          });
         } finally {
           set({ isSendingMedia: false });
         }

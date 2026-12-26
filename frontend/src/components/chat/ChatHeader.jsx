@@ -4,7 +4,6 @@ import { AppLogo } from "../AppLogo";
 import { AvatarWithOnlineIndicator } from "./AvatarWithOnlineIndicator";
 
 import { ThemePresetPicker } from "../ThemePresetPicker";
-
 import { ThemeToggle } from "../ThemeToggle";
 import { WallpaperPicker } from "../WallpaperPicker";
 
@@ -17,6 +16,7 @@ export function ChatHeader() {
   const setSoundEnabled = useChatStore((state) => state.setSoundEnabled);
 
   const { activeConversation, isLargeScreen } = useSelectedConversation();
+  const isPeerOnline = Boolean(activeConversation?.peer?.isOnline);
 
   return (
     <header className="sticky top-0 z-10 flex shrink-0 flex-wrap items-center gap-1 border-b border-border px-1.5 py-1.5 sm:gap-2 sm:px-2 sm:py-2">
@@ -26,15 +26,16 @@ export function ChatHeader() {
           size="sm"
           isIconOnly
           className="shrink-0"
+          aria-label="Back to conversations"
           onPress={() => setActiveConversationId(null)}
         >
-          <ChevronLeftIcon className="size-6" strokeWidth={2.25} />
+          <ChevronLeftIcon className="size-6" strokeWidth={2.25} aria-hidden />
         </Button>
       ) : null}
 
       {activeConversation ? (
         <>
-          <AvatarWithOnlineIndicator isOnline={activeConversation.peer.isOnline ?? true}>
+          <AvatarWithOnlineIndicator isOnline={isPeerOnline}>
             <Avatar className="size-9 shrink-0">
               <Avatar.Image
                 alt={activeConversation.peer.name}
@@ -51,7 +52,7 @@ export function ChatHeader() {
               {activeConversation.peer.name}
             </p>
             <p className="truncate text-xs text-muted">
-              {activeConversation.peer.isOnline ? (
+              {isPeerOnline ? (
                 <span className="font-medium text-success">Online</span>
               ) : (
                 "Offline"
@@ -81,6 +82,7 @@ export function ChatHeader() {
           size="sm"
           isIconOnly
           className="shrink-0"
+          aria-label={isSoundEnabled ? "Mute keyboard sounds" : "Enable keyboard sounds"}
           aria-pressed={isSoundEnabled}
           onPress={() => setSoundEnabled(!isSoundEnabled)}
         >

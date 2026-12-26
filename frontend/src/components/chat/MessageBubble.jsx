@@ -21,7 +21,7 @@ export function MessageBubble({ message }) {
         {hasImage ? (
           <img
             src={withTransform(message.imageUrl, IMAGE_TRANSFORM)}
-            alt=""
+            alt={message.text || "Shared image"}
             className="mb-1.5 max-h-40 max-w-full rounded-lg object-cover sm:max-h-52 sm:rounded-xl"
           />
         ) : null}
