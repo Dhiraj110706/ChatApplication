@@ -14,12 +14,16 @@
     "@heroui/react": "^3.2.9",
     "@heroui/styles": "^3.2.9",
     "@tailwindcss/vite": "^4.3.5",
+    "axios": "^1.23.0",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-aria-components": "^1.23.0",
     "react-dom": "^19.3.1",
+    "react-hot-toast": "^2.6.1",
     "react-router": "^7.18.8",
-    "tailwindcss": "^4.3.5"
+    "socket.io-client": "^4.8.4",
+    "tailwindcss": "^4.3.5",
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@babel/core": "^7.29.21",
